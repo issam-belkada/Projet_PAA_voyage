@@ -1,0 +1,11 @@
+# Fichiers compilés
+bin/
+
+# Fichiers de configuration Eclipse
+.settings/
+.classpath
+.project
+
+# Fichiers système courants (au cas où)
+.DS_Store
+Thumbs.db
