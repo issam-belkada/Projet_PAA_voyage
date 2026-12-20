@@ -88,7 +88,7 @@ class SauvegardeSolutionTest {
 	@DisplayName("Chaque relation n'est écrite qu'une seule fois")
 	void relationUneSeuleFois() {
 		String texte = sauvegarde.construireTexte(groupe, figure3());
-		assertEquals(3, texte.lines().filter(l -> l.startsWith("deteste(")).count());
+		assertEquals(3L, texte.lines().filter(l -> l.startsWith("deteste(")).count());
 		assertFalse(texte.contains("deteste(B,A)."));
 	}
 
