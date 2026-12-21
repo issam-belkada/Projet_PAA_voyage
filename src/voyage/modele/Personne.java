@@ -2,8 +2,10 @@ package voyage.modele;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -20,6 +22,9 @@ public class Personne {
 	/** Chambres classées de la plus préférée à la moins préférée. */
 	private final List<Chambre> preferences;
 
+	/** Rang de chaque chambre dans les préférences (0 = préférée), pour un accès direct. */
+	private final Map<Chambre, Integer> rangs;
+
 	/** Personnes que cette personne n'aime pas. */
 	private final Set<Personne> ennemis;
 
@@ -34,6 +39,7 @@ public class Personne {
 			throw new IllegalArgumentException("Le nom d'une personne ne peut pas être vide.");
 		this.nom = nom;
 		this.preferences = new ArrayList<>();
+		this.rangs = new HashMap<>();
 		this.ennemis = new HashSet<>();
 	}
 
@@ -52,6 +58,9 @@ public class Personne {
 	public void definirPreferences(List<Chambre> liste) {
 		this.preferences.clear();
 		this.preferences.addAll(liste);
+		this.rangs.clear();
+		for (int i = 0; i < preferences.size(); i++)
+			this.rangs.putIfAbsent(preferences.get(i), i);
 	}
 
 	/**
@@ -78,7 +87,8 @@ public class Personne {
 	 * @return 0 pour la chambre préférée, 1 pour la suivante, etc. ; -1 si elle est absente
 	 */
 	public int rang(Chambre chambre) {
-		return preferences.indexOf(chambre);
+		Integer rang = rangs.get(chambre);
+		return rang == null ? -1 : rang;
 	}
 
 	/**
