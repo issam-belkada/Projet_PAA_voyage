@@ -1,11 +1,9 @@
 package voyage.appli;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
+import java.util.Objects;
+import java.util.Random;
 
 import voyage.algo.Solveur;
 import voyage.algo.SolveurAmeliore;
@@ -17,164 +15,140 @@ import voyage.modele.Groupe;
 import voyage.modele.Personne;
 
 /**
- * Situation courante du programme : un groupe, l'affectation actuelle, et les actions possibles
- * (échanger, résoudre automatiquement, sauvegarder).
- * <p>
- * Cette classe regroupe les règles du programme, indépendantes de l'interface : la console et
- * l'interface graphique n'ont qu'à l'appeler et à afficher les résultats ou les erreurs. Elle ne
- * fait aucune entrée-sortie à l'écran.
+ * Représente l'état courant d'une session de résolution : un groupe,
+ * l'affectation active, le solveur et le chemin du fichier d'origine.
  */
 public class Session {
 
-	/** Le groupe décrit (ne change plus une fois la session créée). */
-	private final Groupe groupe;
+    private static final long GRAINE_PAR_DEFAUT = 42L;
 
-	/** L'algorithme utilisé par la résolution automatique. */
-	private final Solveur solveur;
+    private final Groupe groupe;
+    private Affectation affectationCourante;
+    private final Solveur solveur;
+    private final String cheminGroupe;
 
-	/** Chemin du fichier qui décrit le groupe, ou null si le groupe a été saisi à la main. */
-	private final String cheminGroupe;
+    /**
+     * Crée une session à partir d'un groupe déjà construit (mode manuel ou tests).
+     *
+     * @param groupe       groupe configuré
+     * @param solveur      solveur utilisé pour l'optimisation
+     * @param cheminGroupe chemin du fichier source, ou {@code null} en mode manuel
+     */
+    public Session(Groupe groupe, Solveur solveur, String cheminGroupe) {
+        this.groupe = Objects.requireNonNull(groupe, "Le groupe ne peut pas être nul.");
+        this.solveur = Objects.requireNonNull(solveur, "Le solveur ne peut pas être nul.");
+        this.cheminGroupe = cheminGroupe;
+        if (groupe.getNbPersonnes() > 0 && groupe.getNbChambres() > 0
+                && groupe.verifierPreferences().isEmpty()) {
+            this.affectationCourante = groupe.affectationNaive();
+        }
+    }
 
-	/** L'affectation actuelle. */
-	private Affectation affectationCourante;
+    /**
+     * Charge une session depuis un fichier texte de groupe.
+     *
+     * @param chemin chemin du fichier d'entrée
+     * @return session initialisée avec l'affectation naïve
+     * @throws IOException            en cas d'erreur d'accès ou de lecture
+     * @throws FormatFichierException si le format du fichier est invalide
+     */
+    public static Session depuisFichier(String chemin) throws IOException, FormatFichierException {
+        LecteurGroupe lecteur = new LecteurGroupe();
+        Groupe groupe = lecteur.lire(chemin);
+        int n = Math.max(1, groupe.getNbPersonnes());
+        int nbEssais = calculerNbEssais(n);
+        long budgetNoeuds = calculerBudgetNoeuds(n);
+        Solveur solveur = new SolveurAmeliore(nbEssais, budgetNoeuds, new Random(GRAINE_PAR_DEFAUT));
+        return new Session(groupe, solveur, chemin);
+    }
 
-	/**
-	 * Crée une session. L'affectation de départ est l'affectation naïve.
-	 *
-	 * @param groupe le groupe, prêt à être résolu
-	 * @param solveur l'algorithme de résolution automatique
-	 * @param cheminGroupe le chemin du fichier qui décrit le groupe, ou null si le groupe a été saisi à la main
-	 * @throws IllegalArgumentException si le groupe ou le solveur est absent
-	 * @throws IllegalStateException si le groupe n'est pas prêt (voir {@link Groupe#affectationNaive()})
-	 */
-	public Session(Groupe groupe, Solveur solveur, String cheminGroupe) {
-		if (groupe == null || solveur == null)
-			throw new IllegalArgumentException("Le groupe et le solveur sont obligatoires.");
-		this.groupe = groupe;
-		this.solveur = solveur;
-		this.cheminGroupe = cheminGroupe;
-		this.affectationCourante = groupe.affectationNaive();
-	}
+    private static int calculerNbEssais(int n) {
+        if (n <= 25) {
+            return 20;
+        }
+        if (n <= 60) {
+            return 8;
+        }
+        return 3;
+    }
 
-	/**
-	 * Crée une session à partir d'un fichier de description de groupe, avec les réglages par défaut
-	 * de l'algorithme de résolution.
-	 *
-	 * @param chemin le chemin, relatif ou absolu, du fichier
-	 * @return la session
-	 * @throws java.io.FileNotFoundException si le fichier n'existe pas ou ne peut pas être ouvert
-	 * @throws IOException si une erreur survient pendant la lecture
-	 * @throws FormatFichierException si le contenu du fichier ne respecte pas le format
-	 */
-	public static Session depuisFichier(String chemin) throws IOException, FormatFichierException {
-		Groupe groupe = new LecteurGroupe().lire(chemin);
-		return new Session(groupe, SolveurAmeliore.parDefaut(groupe.getNbPersonnes()), chemin);
-	}
+    private static long calculerBudgetNoeuds(int n) {
+        long denom = (long) n * (long) n;
+        return Math.max(50_000L, 2_000_000_000L / denom);
+    }
 
-	/**
-	 * @return le groupe
-	 */
-	public Groupe getGroupe() {
-		return groupe;
-	}
+    /**
+     * Initialise l'affectation naïve une fois la configuration manuelle terminée.
+     */
+    public void initialiserAffectationNaive() {
+        this.affectationCourante = groupe.affectationNaive();
+    }
 
-	/**
-	 * @return une copie de l'affectation actuelle (la modifier ne change pas la session)
-	 */
-	public Affectation getAffectation() {
-		return affectationCourante.copier();
-	}
+    public Groupe getGroupe() {
+        return groupe;
+    }
 
-	/**
-	 * @return le coût de l'affectation actuelle : le nombre de personnes jalouses
-	 */
-	public int getCout() {
-		return groupe.cout(affectationCourante);
-	}
+    public Affectation getAffectation() {
+        return affectationCourante;
+    }
 
-	/**
-	 * @return les personnes jalouses dans l'affectation actuelle
-	 */
-	public List<Personne> getJaloux() {
-		return groupe.personnesJalouses(affectationCourante);
-	}
+    public int getCout() {
+        verifierAffectationPrete();
+        return groupe.cout(affectationCourante);
+    }
 
-	/**
-	 * Échange les chambres de deux personnes dans l'affectation actuelle.
-	 *
-	 * @param nomA nom de la première personne
-	 * @param nomB nom de la seconde personne
-	 * @throws IllegalArgumentException si une personne n'existe pas ou si les deux noms sont identiques
-	 */
-	public void echanger(String nomA, String nomB) {
-		Personne a = groupe.getPersonne(nomA);
-		Personne b = groupe.getPersonne(nomB);
-		if (a == null)
-			throw new IllegalArgumentException("La personne " + nomA + " n'existe pas.");
-		if (b == null)
-			throw new IllegalArgumentException("La personne " + nomB + " n'existe pas.");
-		if (a.equals(b))
-			throw new IllegalArgumentException("Il faut deux personnes différentes.");
-		affectationCourante.echanger(a, b);
-	}
+    public List<Personne> getJaloux() {
+        verifierAffectationPrete();
+        return groupe.personnesJalouses(affectationCourante);
+    }
 
-	/**
-	 * Lance la résolution automatique. La solution trouvée remplace l'affectation actuelle seulement
-	 * si elle est strictement meilleure : on ne perd jamais une bonne solution.
-	 *
-	 * @return le coût de l'affectation actuelle après la résolution
-	 */
-	public int resoudre() {
-		Affectation proposee = solveur.resoudre(groupe);
-		if (groupe.cout(proposee) < getCout())
-			affectationCourante = proposee;
-		return getCout();
-	}
+    /**
+     * Échange les chambres de deux personnes identifiées par leur nom.
+     *
+     * @param nomA nom de la première personne
+     * @param nomB nom de la seconde personne
+     */
+    public void echanger(String nomA, String nomB) {
+        verifierAffectationPrete();
+        Personne a = groupe.getPersonne(nomA);
+        Personne b = groupe.getPersonne(nomB);
+        if (a == null) {
+            throw new IllegalArgumentException("Personne inconnue : " + nomA);
+        }
+        if (b == null) {
+            throw new IllegalArgumentException("Personne inconnue : " + nomB);
+        }
+        affectationCourante.echanger(a, b);
+    }
 
-	/**
-	 * Vérifie qu'un nom de fichier peut servir à sauvegarder la solution : il n'est pas vide, il est
-	 * valide et il est différent du fichier qui décrit le groupe.
-	 *
-	 * @param chemin le chemin du fichier de sauvegarde
-	 * @throws IllegalArgumentException si le nom est vide, invalide ou désigne le fichier du groupe
-	 */
-	public void verifierCheminSauvegarde(String chemin) {
-		if (chemin == null || chemin.isBlank())
-			throw new IllegalArgumentException("Le nom du fichier ne peut pas être vide.");
-		try {
-			Path cible = Paths.get(chemin.trim()).toAbsolutePath().normalize();
-			if (cheminGroupe != null) {
-				Path source = Paths.get(cheminGroupe).toAbsolutePath().normalize();
-				if (cible.equals(source) || memeFichier(cible, source))
-					throw new IllegalArgumentException(
-							"Le fichier de sauvegarde doit être différent du fichier du groupe (" + cheminGroupe + ").");
-			}
-		} catch (InvalidPathException e) {
-			throw new IllegalArgumentException("Le nom de fichier « " + chemin + " » n'est pas valide.");
-		}
-	}
+    /**
+     * Lance le solveur et remplace l'affectation courante.
+     */
+    public void resoudre() {
+        this.affectationCourante = solveur.resoudre(groupe);
+    }
 
-	/**
-	 * Enregistre l'affectation actuelle dans un fichier. Un fichier existant est remplacé.
-	 *
-	 * @param chemin le chemin du fichier de sauvegarde
-	 * @throws IllegalArgumentException si le nom est vide, invalide ou désigne le fichier du groupe
-	 * @throws java.io.FileNotFoundException si le fichier ne peut pas être créé (dossier absent, droits...)
-	 * @throws IOException si une erreur survient pendant l'écriture
-	 */
-	public void sauvegarder(String chemin) throws IOException {
-		verifierCheminSauvegarde(chemin);
-		new SauvegardeSolution().sauvegarder(groupe, affectationCourante, chemin.trim());
-	}
+    /**
+     * Sauvegarde l'affectation courante dans un fichier distinct du fichier d'entrée.
+     *
+     * @param cheminFichierSortie chemin cible
+     * @throws IOException en cas d'erreur d'écriture ou de chemin interdit
+     */
+    public void sauvegarder(String cheminFichierSortie) throws IOException {
+        verifierAffectationPrete();
+        if (cheminFichierSortie == null || cheminFichierSortie.isBlank()) {
+            throw new IllegalArgumentException("Le nom du fichier de sauvegarde est obligatoire.");
+        }
+        if (cheminGroupe != null && cheminGroupe.equals(cheminFichierSortie)) {
+            throw new IOException("Impossible d'écraser le fichier du groupe d'origine.");
+        }
+        SauvegardeSolution sauvegarde = new SauvegardeSolution();
+        sauvegarde.sauvegarder(groupe, affectationCourante, cheminFichierSortie);
+    }
 
-	/**
-	 * @return vrai si les deux chemins désignent le même fichier existant (liens, majuscules...)
-	 */
-	private boolean memeFichier(Path a, Path b) {
-		try {
-			return Files.exists(a) && Files.exists(b) && Files.isSameFile(a, b);
-		} catch (IOException e) {
-			return false;
-		}
-	}
+    private void verifierAffectationPrete() {
+        if (affectationCourante == null) {
+            throw new IllegalStateException("Aucune affectation n'est encore initialisée.");
+        }
+    }
 }

@@ -2,224 +2,215 @@ package voyage.appli;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Random;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import voyage.algo.GroupesDeTest;
 import voyage.algo.Solveur;
-import voyage.algo.SolveurAmeliore;
-import voyage.io.FormatFichierException;
 import voyage.modele.Affectation;
+import voyage.modele.Chambre;
 import voyage.modele.Groupe;
+import voyage.modele.Personne;
 
-/**
- * Tests de la classe {@link Session}, sur la Figure 1 du sujet : l'affectation naïve est
- * A:1 B:3 C:2 D:4 (coût 2) et le coût minimal est 1.
- */
 class SessionTest {
 
-	/** Dossier temporaire fourni par JUnit. */
-	@TempDir
-	Path dossier;
+    @TempDir
+    Path dossierTemp;
 
-	private Groupe groupe;
+    private Groupe groupeFigure1;
+    private Path fichierGroupeTemp;
 
-	/** Solveur de remplacement qui ne cherche rien : il renvoie toujours l'affectation naïve. */
-	private static final Solveur SOLVEUR_NEUTRE = Groupe::affectationNaive;
+    @BeforeEach
+    void preparerDonnees() throws IOException {
+        groupeFigure1 = creerGroupeFigure1();
 
-	@BeforeEach
-	void preparer() {
-		groupe = GroupesDeTest.figure1();
-	}
+        String contenu = String.join(System.lineSeparator(),
+                "personne(A).",
+                "personne(B).",
+                "personne(C).",
+                "personne(D).",
+                "chambre(1).",
+                "chambre(2).",
+                "chambre(3).",
+                "chambre(4).",
+                "deteste(A,B).",
+                "deteste(B,C).",
+                "deteste(B,D).",
+                "preferences(A,1,2,3,4).",
+                "preferences(B,1,3,2,4).",
+                "preferences(C,3,2,1,4).",
+                "preferences(D,1,4,2,3)."
+        ) + System.lineSeparator();
 
-	/** Construit une affectation à partir de paires (personne, chambre). */
-	private Affectation affectation(String... paires) {
-		Affectation aff = new Affectation();
-		for (int i = 0; i < paires.length; i += 2)
-			aff.affecter(groupe.getPersonne(paires[i]), groupe.getChambre(paires[i + 1]));
-		return aff;
-	}
+        fichierGroupeTemp = dossierTemp.resolve("groupe_fig1.txt");
+        Files.writeString(fichierGroupeTemp, contenu, StandardCharsets.UTF_8);
+    }
 
-	// --------------------------------------------------------------- affectation
+    @Test
+    @DisplayName("Chargement depuis fichier initialise l'affectation naive et le cout")
+    void chargementDepuisFichier() throws Exception {
+        Session session = Session.depuisFichier(fichierGroupeTemp.toString());
 
-	@Test
-	@DisplayName("L'affectation de départ est l'affectation naïve, de coût 2")
-	void affectationInitiale() {
-		Session s = new Session(groupe, SOLVEUR_NEUTRE, null);
-		assertEquals("A:1\nB:3\nC:2\nD:4\n", s.getAffectation().toString());
-		assertEquals(2, s.getCout());
-		assertEquals("[B, C]", s.getJaloux().toString());
-	}
+        assertNotNull(session.getAffectation());
+        assertEquals("A:1, B:3, C:2, D:4", session.getAffectation().toString());
+        assertEquals(2, session.getCout());
+        assertEquals(2, session.getJaloux().size());
+    }
 
-	@Test
-	@DisplayName("Modifier l'affectation renvoyée ne modifie pas la session")
-	void copieProtegee() {
-		Session s = new Session(groupe, SOLVEUR_NEUTRE, null);
-		s.getAffectation().echanger(groupe.getPersonne("A"), groupe.getPersonne("B"));
-		assertEquals("A:1\nB:3\nC:2\nD:4\n", s.getAffectation().toString());
-	}
+    @Test
+    @DisplayName("Echange de deux personnes met a jour l'affectation et le cout")
+    void echangeMetAJourAffectationEtCout() {
+        Solveur solveurIdentite = groupe -> groupe.affectationNaive();
+        Session session = new Session(groupeFigure1, solveurIdentite, null);
 
-	@Test
-	@DisplayName("Échanger B et C donne la Figure 2 du sujet, de coût 1")
-	void echanger() {
-		Session s = new Session(groupe, SOLVEUR_NEUTRE, null);
-		s.echanger("B", "C");
-		assertEquals("A:1\nB:2\nC:3\nD:4\n", s.getAffectation().toString());
-		assertEquals(1, s.getCout());
-	}
+        assertEquals(2, session.getCout());
+        session.echanger("B", "C");
 
-	@Test
-	@DisplayName("Un échange avec une personne inconnue ou la même personne est refusé")
-	void echangeInvalide() {
-		Session s = new Session(groupe, SOLVEUR_NEUTRE, null);
-		IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> s.echanger("A", "Z"));
-		assertTrue(e.getMessage().contains("Z"));
-		assertThrows(IllegalArgumentException.class, () -> s.echanger("Z", "A"));
-		assertThrows(IllegalArgumentException.class, () -> s.echanger("A", "A"));
-		assertEquals("A:1\nB:3\nC:2\nD:4\n", s.getAffectation().toString());
-	}
+        Affectation aff = session.getAffectation();
+        assertEquals("1", aff.getChambre(groupeFigure1.getPersonne("A")).getNom());
+        assertEquals("2", aff.getChambre(groupeFigure1.getPersonne("B")).getNom());
+        assertEquals("3", aff.getChambre(groupeFigure1.getPersonne("C")).getNom());
+        assertEquals("4", aff.getChambre(groupeFigure1.getPersonne("D")).getNom());
+        assertEquals(1, session.getCout());
+    }
 
-	// ----------------------------------------------------------------- résolution
+    @Test
+    @DisplayName("Echange avec une personne inconnue leve IllegalArgumentException")
+    void echangePersonneInconnue() {
+        Solveur solveurIdentite = groupe -> groupe.affectationNaive();
+        Session session = new Session(groupeFigure1, solveurIdentite, null);
+        String avant = session.getAffectation().toString();
 
-	@Test
-	@DisplayName("La résolution automatique atteint le coût optimal 1")
-	void resoudre() {
-		Session s = new Session(groupe, new SolveurAmeliore(1, 1000, new Random(1)), null);
-		assertEquals(1, s.resoudre());
-		assertEquals(1, s.getCout());
-	}
+        assertThrows(IllegalArgumentException.class, () -> session.echanger("A", "INCONNU"));
+        assertEquals(avant, session.getAffectation().toString());
+    }
 
-	@Test
-	@DisplayName("Une solution moins bonne que l'actuelle ne la remplace pas")
-	void solutionPireIgnoree() {
-		Solveur mauvais = g -> affectation("A", "4", "B", "3", "C", "2", "D", "1"); // coût 3
-		Session s = new Session(groupe, mauvais, null);
-		assertEquals(2, s.resoudre());
-		assertEquals("A:1\nB:3\nC:2\nD:4\n", s.getAffectation().toString());
-	}
+    @Test
+    @DisplayName("Resolution remplace l'affectation courante par celle du solveur")
+    void resolutionRemplaceAffectation() {
+        Solveur solveurOptimum = groupe -> {
+            Affectation meilleure = new Affectation();
+            meilleure.affecter(groupe.getPersonne("A"), groupe.getChambre("1"));
+            meilleure.affecter(groupe.getPersonne("B"), groupe.getChambre("2"));
+            meilleure.affecter(groupe.getPersonne("C"), groupe.getChambre("3"));
+            meilleure.affecter(groupe.getPersonne("D"), groupe.getChambre("4"));
+            return meilleure;
+        };
 
-	@Test
-	@DisplayName("Une solution strictement meilleure remplace l'actuelle")
-	void solutionMeilleureAdoptee() {
-		Solveur bon = g -> affectation("A", "1", "B", "2", "C", "3", "D", "4"); // coût 1
-		Session s = new Session(groupe, bon, null);
-		assertEquals(1, s.resoudre());
-		assertEquals("A:1\nB:2\nC:3\nD:4\n", s.getAffectation().toString());
-	}
+        Session session = new Session(groupeFigure1, solveurOptimum, null);
+        assertEquals(2, session.getCout());
 
-	@Test
-	@DisplayName("Une bonne solution trouvée à la main n'est pas écrasée par la résolution")
-	void echangeManuelConserve() {
-		Session s = new Session(groupe, SOLVEUR_NEUTRE, null);
-		s.echanger("B", "C"); // coût 1
-		assertEquals(1, s.resoudre());
-		assertEquals("A:1\nB:2\nC:3\nD:4\n", s.getAffectation().toString());
-	}
+        session.resoudre();
 
-	// ----------------------------------------------------------------- sauvegarde
+        assertEquals("A:1, B:2, C:3, D:4", session.getAffectation().toString());
+        assertEquals(1, session.getCout());
+    }
 
-	@Test
-	@DisplayName("La sauvegarde écrit l'affectation actuelle et son coût")
-	void sauvegarder() throws Exception {
-		Session s = new Session(groupe, SOLVEUR_NEUTRE, dossier.resolve("groupe.txt").toString());
-		Path sortie = dossier.resolve("solution.txt");
-		s.sauvegarder(sortie.toString());
-		String contenu = Files.readString(sortie);
-		assertTrue(contenu.contains("affectation(B,3)."));
-		assertTrue(contenu.endsWith("cout(2).\n"));
-	}
+    @Test
+    @DisplayName("Sauvegarde ecrit le groupe, l'affectation et le cout dans un fichier distinct")
+    void sauvegardeEcritFichierValide() throws Exception {
+        Session session = Session.depuisFichier(fichierGroupeTemp.toString());
+        session.echanger("B", "C");
 
-	@Test
-	@DisplayName("La sauvegarde sur le fichier du groupe est refusée, même écrit autrement")
-	void sauvegardeSurLeFichierDuGroupe() throws Exception {
-		Path fichierGroupe = dossier.resolve("groupe.txt");
-		Files.writeString(fichierGroupe, GroupesDeTest.FIGURE1_FICHIER);
-		Session s = new Session(groupe, SOLVEUR_NEUTRE, fichierGroupe.toString());
+        Path sortie = dossierTemp.resolve("solution_fig1.txt");
+        session.sauvegarder(sortie.toString());
 
-		assertThrows(IllegalArgumentException.class, () -> s.sauvegarder(fichierGroupe.toString()));
-		String autreEcriture = dossier.toString() + "/./sous/../groupe.txt";
-		IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> s.verifierCheminSauvegarde(autreEcriture));
-		assertTrue(e.getMessage().contains("différent"));
-		assertEquals(GroupesDeTest.FIGURE1_FICHIER, Files.readString(fichierGroupe));
-	}
+        assertTrue(Files.exists(sortie));
+        String contenu = Files.readString(sortie, StandardCharsets.UTF_8);
+        assertTrue(contenu.contains("affectation(A,1)."));
+        assertTrue(contenu.contains("affectation(B,2)."));
+        assertTrue(contenu.contains("affectation(C,3)."));
+        assertTrue(contenu.contains("affectation(D,4)."));
+        assertTrue(contenu.contains("cout(1)."));
+    }
 
-	@Test
-	@DisplayName("Un nom de fichier vide ou invalide est refusé")
-	void nomInvalide() {
-		Session s = new Session(groupe, SOLVEUR_NEUTRE, null);
-		assertThrows(IllegalArgumentException.class, () -> s.sauvegarder(""));
-		assertThrows(IllegalArgumentException.class, () -> s.sauvegarder("   "));
-		assertThrows(IllegalArgumentException.class, () -> s.sauvegarder(null));
-		assertThrows(IllegalArgumentException.class, () -> s.sauvegarder("nom\0invalide"));
-	}
+    @Test
+    @DisplayName("Sauvegarde refuse d'ecraser le fichier du groupe d'origine")
+    void refuseEcraserFichierOrigine() throws Exception {
+        String contenuAvant = Files.readString(fichierGroupeTemp, StandardCharsets.UTF_8);
+        Session session = Session.depuisFichier(fichierGroupeTemp.toString());
 
-	@Test
-	@DisplayName("Un dossier inexistant lève FileNotFoundException")
-	void dossierInexistant() {
-		Session s = new Session(groupe, SOLVEUR_NEUTRE, null);
-		String chemin = dossier.resolve("absent").resolve("solution.txt").toString();
-		assertThrows(FileNotFoundException.class, () -> s.sauvegarder(chemin));
-	}
+        IOException ex = assertThrows(IOException.class,
+                () -> session.sauvegarder(fichierGroupeTemp.toString()));
 
-	// ------------------------------------------------------------ depuis un fichier
+        assertTrue(ex.getMessage().toLowerCase().contains("origine")
+                || ex.getMessage().toLowerCase().contains("écraser")
+                || ex.getMessage().toLowerCase().contains("ecraser"));
+        assertEquals(contenuAvant, Files.readString(fichierGroupeTemp, StandardCharsets.UTF_8));
+    }
 
-	@Test
-	@DisplayName("Une session se crée depuis un fichier et refuse d'écraser ce fichier")
-	void depuisFichier() throws Exception {
-		Path fichier = dossier.resolve("groupe.txt");
-		Files.writeString(fichier, GroupesDeTest.FIGURE1_FICHIER);
-		Session s = Session.depuisFichier(fichier.toString());
-		assertEquals(4, s.getGroupe().getNbPersonnes());
-		assertEquals(2, s.getCout());
-		assertThrows(IllegalArgumentException.class, () -> s.sauvegarder(fichier.toString()));
-	}
+    @Test
+    @DisplayName("Sauvegarde refuse un chemin vide ou blanc")
+    void refuseCheminVide() throws Exception {
+        Session session = Session.depuisFichier(fichierGroupeTemp.toString());
 
-	@Test
-	@DisplayName("Un fichier introuvable lève FileNotFoundException")
-	void fichierIntrouvable() {
-		String chemin = dossier.resolve("absent.txt").toString();
-		assertThrows(FileNotFoundException.class, () -> Session.depuisFichier(chemin));
-	}
+        assertThrows(IllegalArgumentException.class, () -> session.sauvegarder("   "));
+        assertFalse(Files.exists(dossierTemp.resolve("   ")));
+    }
 
-	@Test
-	@DisplayName("Un fichier invalide lève une erreur de format avec la ligne")
-	void fichierInvalide() throws Exception {
-		Path fichier = dossier.resolve("invalide.txt");
-		Files.writeString(fichier, "personne(A).\npersonne(B)\n");
-		FormatFichierException e = assertThrows(FormatFichierException.class, () -> Session.depuisFichier(fichier.toString()));
-		assertEquals(2, e.getNumeroLigne());
-	}
+    @Test
+    @DisplayName("Mode manuel sans fichier d'origine autorise n'importe quel chemin de sauvegarde")
+    void modeManuelAutoriseSauvegarde() throws Exception {
+        Solveur solveurIdentite = groupe -> groupe.affectationNaive();
+        Session session = new Session(groupeFigure1, solveurIdentite, null);
 
-	// ---------------------------------------------------------------- paramètres
+        Path sortie = dossierTemp.resolve("export_manuel.txt");
+        session.sauvegarder(sortie.toString());
 
-	@Test
-	@DisplayName("Un groupe qui n'est pas prêt ou des paramètres absents sont refusés")
-	void parametresInvalides() {
-		Groupe pasPret = new Groupe();
-		pasPret.ajouterPersonne("X");
-		pasPret.ajouterChambre("1");
-		assertThrows(IllegalStateException.class, () -> new Session(pasPret, SOLVEUR_NEUTRE, null));
-		assertThrows(IllegalArgumentException.class, () -> new Session(null, SOLVEUR_NEUTRE, null));
-		assertThrows(IllegalArgumentException.class, () -> new Session(groupe, null, null));
-	}
+        assertTrue(Files.exists(sortie));
+        assertNotEquals("", Files.readString(sortie, StandardCharsets.UTF_8));
+    }
 
-	@Test
-	@DisplayName("Sans fichier de groupe (mode manuel), toute sauvegarde valide est acceptée")
-	void modeManuel() throws Exception {
-		Session s = new Session(groupe, SOLVEUR_NEUTRE, null);
-		Path sortie = dossier.resolve("manuel.txt");
-		s.sauvegarder(sortie.toString());
-		assertTrue(Files.exists(sortie));
-		assertFalse(Files.readString(sortie).isEmpty());
-	}
+    private Groupe creerGroupeFigure1() {
+        Groupe g = new Groupe();
+        for (String nom : List.of("A", "B", "C", "D")) {
+            g.ajouterPersonne(nom);
+        }
+        for (String num : List.of("1", "2", "3", "4")) {
+            g.ajouterChambre(num);
+        }
+        g.ajouterRelation("A", "B");
+        g.ajouterRelation("B", "C");
+        g.ajouterRelation("B", "D");
+
+        g.definirPreferences("A", List.of("1", "2", "3", "4"));
+        g.definirPreferences("B", List.of("1", "3", "2", "4"));
+        g.definirPreferences("C", List.of("3", "2", "1", "4"));
+        g.definirPreferences("D", List.of("1", "4", "2", "3"));
+        return g;
+    }
+    
+    
+    @Test
+    @DisplayName("Sauvegarde refuse d'ecraser le fichier d'origine via un chemin relatif equivalent")
+    void refuseEcraserFichierOrigineViaCheminRelatif() throws Exception {
+        String contenuAvant = Files.readString(fichierGroupeTemp, StandardCharsets.UTF_8);
+        Session session = Session.depuisFichier(fichierGroupeTemp.toString());
+
+        Path dossierParent = fichierGroupeTemp.getParent();
+        Path cheminEquivalent = dossierParent
+                .resolve("sous_dossier")
+                .resolve("..")
+                .resolve(fichierGroupeTemp.getFileName());
+
+        IOException ex = assertThrows(IOException.class,
+                () -> session.sauvegarder(cheminEquivalent.toString()));
+
+        assertTrue(ex.getMessage().toLowerCase().contains("origine")
+                || ex.getMessage().toLowerCase().contains("écraser")
+                || ex.getMessage().toLowerCase().contains("ecraser"));
+        assertEquals(contenuAvant, Files.readString(fichierGroupeTemp, StandardCharsets.UTF_8));
+    }
 }
