@@ -1,6 +1,7 @@
 package voyage.appli;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
@@ -139,8 +140,12 @@ public class Session {
         if (cheminFichierSortie == null || cheminFichierSortie.isBlank()) {
             throw new IllegalArgumentException("Le nom du fichier de sauvegarde est obligatoire.");
         }
-        if (cheminGroupe != null && cheminGroupe.equals(cheminFichierSortie)) {
-            throw new IOException("Impossible d'écraser le fichier du groupe d'origine.");
+        if (cheminGroupe != null) {
+            Path origine = Path.of(cheminGroupe).toAbsolutePath().normalize();
+            Path cible = Path.of(cheminFichierSortie).toAbsolutePath().normalize();
+            if (origine.equals(cible)) {
+                throw new IOException("Impossible d'écraser le fichier du groupe d'origine.");
+            }
         }
         SauvegardeSolution sauvegarde = new SauvegardeSolution();
         sauvegarde.sauvegarder(groupe, affectationCourante, cheminFichierSortie);

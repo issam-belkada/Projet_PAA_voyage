@@ -308,7 +308,7 @@ public class MenuConsole {
 
     private void afficherAffectationLignes(Session session) {
         String texte = session.getAffectation().toString();
-        for (String element : texte.split(",\\s*")) {
+        for (String element : texte.split("\\R+")) {
             if (!element.isBlank()) {
                 sortie.println(element);
             }

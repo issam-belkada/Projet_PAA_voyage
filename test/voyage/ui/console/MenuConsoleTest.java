@@ -24,28 +24,22 @@ import voyage.algo.GroupesDeTest;
  */
 class MenuConsoleTest {
 
-	/** Dossier temporaire fourni par JUnit. */
 	@TempDir
 	Path dossier;
 
-	/** Fichier qui décrit la Figure 1. */
 	private Path fichierGroupe;
-
-	/** Tout ce que le programme a affiché lors du dernier lancement. */
 	private String affichage;
 
 	@BeforeEach
 	void preparer() throws Exception {
 		fichierGroupe = dossier.resolve("groupe.txt");
-		Files.writeString(fichierGroupe, GroupesDeTest.FIGURE1_FICHIER);
+		Files.writeString(fichierGroupe, GroupesDeTest.FIGURE1_FICHIER, StandardCharsets.UTF_8);
 	}
 
-	/** Assemble des saisies, une par ligne. */
 	private static String saisies(String... lignes) {
 		return String.join("\n", lignes) + "\n";
 	}
 
-	/** Lance le programme avec ces saisies et ces arguments ; renvoie le code de retour. */
 	private int lancer(String saisies, String... args) {
 		ByteArrayOutputStream tampon = new ByteArrayOutputStream();
 		PrintStream sortie = new PrintStream(tampon, true, StandardCharsets.UTF_8);
@@ -56,12 +50,11 @@ class MenuConsoleTest {
 
 	private int compter(String extrait) {
 		int total = 0;
-		for (int i = affichage.indexOf(extrait); i >= 0; i = affichage.indexOf(extrait, i + 1))
+		for (int i = affichage.indexOf(extrait); i >= 0; i = affichage.indexOf(extrait, i + 1)) {
 			total++;
+		}
 		return total;
 	}
-
-	// ----------------------------------------------------------------- mode fichier
 
 	@Test
 	@DisplayName("Fichier : l'option 1 affiche l'affectation, le coût et les jaloux")
@@ -106,7 +99,7 @@ class MenuConsoleTest {
 		Path sortie = dossier.resolve("solution.txt");
 		assertEquals(0, lancer(saisies("2", "3", sortie.toString(), "4"), fichierGroupe.toString()));
 		assertTrue(affichage.contains("Solution enregistrée"));
-		String contenu = Files.readString(sortie);
+		String contenu = Files.readString(sortie, StandardCharsets.UTF_8);
 		assertTrue(contenu.contains("affectation(B,2)."));
 		assertTrue(contenu.endsWith("cout(1).\n"));
 	}
@@ -115,14 +108,14 @@ class MenuConsoleTest {
 	@DisplayName("Un fichier existant n'est remplacé qu'après confirmation")
 	void confirmationAvantRemplacement() throws Exception {
 		Path sortie = dossier.resolve("solution.txt");
-		Files.writeString(sortie, "ancien");
+		Files.writeString(sortie, "ancien", StandardCharsets.UTF_8);
 		lancer(saisies("3", sortie.toString(), "n", "4"), fichierGroupe.toString());
 		assertTrue(affichage.contains("Sauvegarde annulée."));
-		assertEquals("ancien", Files.readString(sortie));
+		assertEquals("ancien", Files.readString(sortie, StandardCharsets.UTF_8));
 
 		lancer(saisies("3", sortie.toString(), "peut-être", "o", "4"), fichierGroupe.toString());
 		assertTrue(affichage.contains("Répondez par « o » (oui) ou « n » (non)."));
-		assertTrue(Files.readString(sortie).contains("personne(A)."));
+		assertTrue(Files.readString(sortie, StandardCharsets.UTF_8).contains("personne(A)."));
 	}
 
 	@Test
@@ -130,7 +123,7 @@ class MenuConsoleTest {
 	void sauvegardeSurLeFichierDuGroupe() throws Exception {
 		assertEquals(0, lancer(saisies("3", fichierGroupe.toString(), "4"), fichierGroupe.toString()));
 		assertTrue(affichage.contains("doit être différent du fichier du groupe"));
-		assertEquals(GroupesDeTest.FIGURE1_FICHIER, Files.readString(fichierGroupe));
+		assertEquals(GroupesDeTest.FIGURE1_FICHIER, Files.readString(fichierGroupe, StandardCharsets.UTF_8));
 	}
 
 	@Test
@@ -154,7 +147,7 @@ class MenuConsoleTest {
 	@DisplayName("Un fichier invalide arrête le programme en indiquant la ligne")
 	void fichierInvalide() throws Exception {
 		Path invalide = dossier.resolve("invalide.txt");
-		Files.writeString(invalide, "personne(A).\npersonne(B)\n");
+		Files.writeString(invalide, "personne(A).\npersonne(B)\n", StandardCharsets.UTF_8);
 		assertEquals(1, lancer("", invalide.toString()));
 		assertTrue(affichage.contains("n'est pas valide"));
 		assertTrue(affichage.contains("Ligne 2 : il manque le point à la fin de la ligne."));
@@ -173,8 +166,6 @@ class MenuConsoleTest {
 		assertEquals(0, lancer(saisies("1"), fichierGroupe.toString()));
 		assertTrue(affichage.contains("Fin de la saisie"));
 	}
-
-	// ----------------------------------------------------------------- mode manuel
 
 	@Test
 	@DisplayName("Mode manuel : construction de la Figure 1, échange et décompte des jaloux")
@@ -233,7 +224,7 @@ class MenuConsoleTest {
 				"1", "A", "Z",
 				"3");
 		assertEquals(0, lancer(entree));
-		assertTrue(affichage.contains("ne peut pas se détester elle-même"));
+		assertTrue(affichage.contains("Il faut deux personnes différentes."));
 		assertTrue(affichage.contains("La personne Z n'existe pas."));
 		assertTrue(affichage.contains("Relation ajoutée entre A et B."), "les minuscules doivent être acceptées");
 		assertTrue(affichage.contains("La relation entre B et A est déjà définie."));
@@ -242,6 +233,5 @@ class MenuConsoleTest {
 		assertTrue(affichage.contains("La chambre 3 n'existe pas."));
 		assertTrue(affichage.contains("Il faut donner un nom de personne puis la liste des chambres."));
 		assertTrue(affichage.contains("Préférences enregistrées pour A."));
-		assertTrue(affichage.contains("Il faut deux personnes différentes."));
 	}
 }

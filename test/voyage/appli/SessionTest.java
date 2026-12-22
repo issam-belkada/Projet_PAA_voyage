@@ -20,9 +20,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import voyage.algo.Solveur;
 import voyage.modele.Affectation;
-import voyage.modele.Chambre;
 import voyage.modele.Groupe;
-import voyage.modele.Personne;
 
 class SessionTest {
 
@@ -58,13 +56,17 @@ class SessionTest {
         Files.writeString(fichierGroupeTemp, contenu, StandardCharsets.UTF_8);
     }
 
+    private static String formaterAffectationLigne(Affectation aff) {
+        return aff.toString().replaceAll("\\R+", ", ").replaceAll(", $", "").trim();
+    }
+
     @Test
     @DisplayName("Chargement depuis fichier initialise l'affectation naive et le cout")
     void chargementDepuisFichier() throws Exception {
         Session session = Session.depuisFichier(fichierGroupeTemp.toString());
 
         assertNotNull(session.getAffectation());
-        assertEquals("A:1, B:3, C:2, D:4", session.getAffectation().toString());
+        assertEquals("A:1, B:3, C:2, D:4", formaterAffectationLigne(session.getAffectation()));
         assertEquals(2, session.getCout());
         assertEquals(2, session.getJaloux().size());
     }
@@ -91,10 +93,10 @@ class SessionTest {
     void echangePersonneInconnue() {
         Solveur solveurIdentite = groupe -> groupe.affectationNaive();
         Session session = new Session(groupeFigure1, solveurIdentite, null);
-        String avant = session.getAffectation().toString();
+        String avant = formaterAffectationLigne(session.getAffectation());
 
         assertThrows(IllegalArgumentException.class, () -> session.echanger("A", "INCONNU"));
-        assertEquals(avant, session.getAffectation().toString());
+        assertEquals(avant, formaterAffectationLigne(session.getAffectation()));
     }
 
     @Test
@@ -114,7 +116,7 @@ class SessionTest {
 
         session.resoudre();
 
-        assertEquals("A:1, B:2, C:3, D:4", session.getAffectation().toString());
+        assertEquals("A:1, B:2, C:3, D:4", formaterAffectationLigne(session.getAffectation()));
         assertEquals(1, session.getCout());
     }
 
@@ -173,26 +175,6 @@ class SessionTest {
         assertNotEquals("", Files.readString(sortie, StandardCharsets.UTF_8));
     }
 
-    private Groupe creerGroupeFigure1() {
-        Groupe g = new Groupe();
-        for (String nom : List.of("A", "B", "C", "D")) {
-            g.ajouterPersonne(nom);
-        }
-        for (String num : List.of("1", "2", "3", "4")) {
-            g.ajouterChambre(num);
-        }
-        g.ajouterRelation("A", "B");
-        g.ajouterRelation("B", "C");
-        g.ajouterRelation("B", "D");
-
-        g.definirPreferences("A", List.of("1", "2", "3", "4"));
-        g.definirPreferences("B", List.of("1", "3", "2", "4"));
-        g.definirPreferences("C", List.of("3", "2", "1", "4"));
-        g.definirPreferences("D", List.of("1", "4", "2", "3"));
-        return g;
-    }
-    
-    
     @Test
     @DisplayName("Sauvegarde refuse d'ecraser le fichier d'origine via un chemin relatif equivalent")
     void refuseEcraserFichierOrigineViaCheminRelatif() throws Exception {
@@ -212,5 +194,24 @@ class SessionTest {
                 || ex.getMessage().toLowerCase().contains("écraser")
                 || ex.getMessage().toLowerCase().contains("ecraser"));
         assertEquals(contenuAvant, Files.readString(fichierGroupeTemp, StandardCharsets.UTF_8));
+    }
+
+    private Groupe creerGroupeFigure1() {
+        Groupe g = new Groupe();
+        for (String nom : List.of("A", "B", "C", "D")) {
+            g.ajouterPersonne(nom);
+        }
+        for (String num : List.of("1", "2", "3", "4")) {
+            g.ajouterChambre(num);
+        }
+        g.ajouterRelation("A", "B");
+        g.ajouterRelation("B", "C");
+        g.ajouterRelation("B", "D");
+
+        g.definirPreferences("A", List.of("1", "2", "3", "4"));
+        g.definirPreferences("B", List.of("1", "3", "2", "4"));
+        g.definirPreferences("C", List.of("3", "2", "1", "4"));
+        g.definirPreferences("D", List.of("1", "4", "2", "3"));
+        return g;
     }
 }

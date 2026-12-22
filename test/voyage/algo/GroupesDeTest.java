@@ -10,8 +10,26 @@ import voyage.modele.Groupe;
 /**
  * Fabrique de groupes pour les tests des algorithmes.
  */
-final class GroupesDeTest {
+public final class GroupesDeTest {
 
+	public static final String FIGURE1_FICHIER = String.join("\n",
+	        "personne(A).",
+	        "personne(B).",
+	        "personne(C).",
+	        "personne(D).",
+	        "chambre(1).",
+	        "chambre(2).",
+	        "chambre(3).",
+	        "chambre(4).",
+	        "deteste(A,B).",
+	        "deteste(B,C).",
+	        "deteste(B,D).",
+	        "preferences(A,1,2,3,4).",
+	        "preferences(B,1,3,2,4).",
+	        "preferences(C,3,2,1,4).",
+	        "preferences(D,1,4,2,3)."
+	) + "\n";
+	
 	private GroupesDeTest() {
 	}
 
