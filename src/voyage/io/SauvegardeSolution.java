@@ -1,9 +1,10 @@
 package voyage.io;
 
-import java.io.FileWriter;
 import java.io.IOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import voyage.modele.Affectation;
@@ -44,8 +45,26 @@ public class SauvegardeSolution {
 	 */
 	public void sauvegarder(Groupe groupe, Affectation affectation, String chemin) throws IOException {
 		String contenu = construireTexte(groupe, affectation);
-		try (Writer sortie = new FileWriter(chemin, StandardCharsets.UTF_8)) {
-			sortie.write(contenu);
+		Path cible = Path.of(chemin);
+		Path parent = cible.getParent();
+		if (parent != null) {
+			Files.createDirectories(parent);
+		}
+		Path temporaire = Files.createTempFile(
+				parent != null ? parent : Path.of("."),
+				".tmp_solution_",
+				".txt");
+		try {
+			try (Writer sortie = Files.newBufferedWriter(temporaire, StandardCharsets.UTF_8)) {
+				sortie.write(contenu);
+			}
+			Files.move(temporaire, cible,
+					java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+					java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+		} catch (java.nio.file.AtomicMoveNotSupportedException e) {
+			Files.move(temporaire, cible, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+		} finally {
+			Files.deleteIfExists(temporaire);
 		}
 	}
 

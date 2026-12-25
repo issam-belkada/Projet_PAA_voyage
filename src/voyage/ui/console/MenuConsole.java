@@ -26,6 +26,7 @@ public class MenuConsole {
     private final Scanner scanner;
     private final PrintStream sortie;
     private String cheminFichierCourant;
+    private static final String DOSSIER_SAUVEGARDE_DEFAUT = "sorties";
 
     public MenuConsole() {
         this(new Scanner(System.in), System.out);
@@ -251,12 +252,22 @@ public class MenuConsole {
         }
     }
 
+    private String resoudreCheminSauvegarde(String saisie) {
+        Path p = Path.of(saisie);
+        if (p.getParent() == null) {
+            return Path.of(DOSSIER_SAUVEGARDE_DEFAUT, saisie).toString();
+        }
+        return saisie;
+    }
+
     private void saisirSauvegarde(Session session) {
-        String chemin = lireLigneTrim();
-        if (chemin.isBlank()) {
+        String saisie = lireLigneTrim();
+        if (saisie.isBlank()) {
             afficherErreur("Le nom du fichier ne peut pas être vide.");
             return;
         }
+        String chemin = resoudreCheminSauvegarde(saisie);
+
         if (cheminFichierCourant != null) {
             Path origine = Path.of(cheminFichierCourant).toAbsolutePath().normalize();
             Path cible = Path.of(chemin).toAbsolutePath().normalize();
