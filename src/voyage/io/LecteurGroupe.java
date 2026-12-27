@@ -35,11 +35,23 @@ public class LecteurGroupe {
 
 	/** Les quatre types de lignes, dans l'ordre où ils doivent apparaître. */
 	private enum Phase {
-		PERSONNES("personne"), CHAMBRES("chambre"), RELATIONS("deteste"), PREFERENCES("preferences");
+		/** Lignes « personne ». */
+		PERSONNES("personne"),
+		/** Lignes « chambre ». */
+		CHAMBRES("chambre"),
+		/** Lignes « deteste ». */
+		RELATIONS("deteste"),
+		/** Lignes « preferences ». */
+		PREFERENCES("preferences");
 
 		/** Mot-clé qui commence les lignes de cette phase. */
 		private final String motCle;
 
+		/**
+		 * Associe une phase à son mot-clé.
+		 *
+		 * @param motCle le mot-clé qui commence les lignes
+		 */
 		Phase(String motCle) {
 			this.motCle = motCle;
 		}

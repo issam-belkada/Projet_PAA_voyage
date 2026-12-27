@@ -49,29 +49,64 @@ import voyage.modele.Personne;
  */
 public class AppFx extends Application {
 
+    /** Dossier proposé par défaut pour la sauvegarde. */
     private static final String DOSSIER_SAUVEGARDE_DEFAUT = "sorties";
 
+    /** Session en cours, ou {@code null} tant qu'aucun fichier n'est chargé. */
     private Session session;
+
+    /** Chemin absolu du fichier chargé, ou {@code null} s'il n'y en a pas. */
     private String cheminFichierCourant;
+
+    /** Coût de l'affectation naïve au chargement, ou {@code null} sans fichier. */
     private Integer coutInitial;
 
+    /** Nom du fichier chargé. */
     private final Label kpiFichierValeur = new Label("—");
+
+    /** Nombre de personnes et de chambres. */
     private final Label kpiEffectifValeur = new Label("—");
+
+    /** Coût avant la résolution. */
     private final Label kpiCoutInitialValeur = new Label("—");
+
+    /** Coût de la solution actuelle. */
     private final Label kpiCoutValeur = new Label("—");
+
+    /** Message affiché en bas de la fenêtre. */
     private final Label statutLabel = new Label("Chargez un fichier de groupe pour commencer.");
 
+    /** Bouton qui ouvre un fichier de groupe. */
     private final Button btnCharger = new Button("Charger un fichier");
+
+    /** Bouton qui lance la résolution automatique. */
     private final Button btnResoudre = new Button("Résoudre");
+
+    /** Bouton qui enregistre la solution actuelle. */
     private final Button btnSauvegarder = new Button("Sauvegarder");
+
+    /** Filtre qui limite le tableau aux personnes jalouses. */
     private final CheckBox chkSeulementJaloux = new CheckBox("Afficher uniquement les jaloux");
 
+    /** Lignes affichées dans le tableau. */
     private final ObservableList<LigneAffectation> lignesTable = FXCollections.observableArrayList();
+
+    /** Tableau des affectations. */
     private final TableView<LigneAffectation> tableAffectations = new TableView<>(lignesTable);
 
+    /** Zone de texte de la synthèse. */
     private final TextArea zoneResume = new TextArea();
+
+    /** Zone de texte de l'affectation brute. */
     private final TextArea zoneBrute = new TextArea();
 
+    /**
+     * Ligne du tableau des affectations.
+     *
+     * @param personne le nom de la personne
+     * @param chambre le nom de sa chambre
+     * @param statut « Jaloux » ou « OK »
+     */
     public record LigneAffectation(String personne, String chambre, String statut) {}
 
     @Override
@@ -93,6 +128,12 @@ public class AppFx extends Application {
         stage.show();
     }
 
+    /**
+     * Construit le haut de la fenêtre : titre, boutons et indicateurs.
+     *
+     * @param stage la fenêtre principale
+     * @return l'en-tête
+     */
     private VBox construireEnTete(Stage stage) {
         Label titre = new Label("Organisation des chambres");
         titre.setFont(Font.font(null, FontWeight.BOLD, 19));
@@ -121,6 +162,13 @@ public class AppFx extends Application {
         return new VBox(6, barreBoutons, barreKpi, new Separator());
     }
 
+    /**
+     * Crée un cadre qui affiche un indicateur.
+     *
+     * @param titre le nom de l'indicateur
+     * @param valeur le texte qui contient sa valeur
+     * @return le cadre
+     */
     private VBox creerCarteKpi(String titre, Label valeur) {
         Label lblTitre = new Label(titre);
         lblTitre.setFont(Font.font(11));
@@ -135,6 +183,11 @@ public class AppFx extends Application {
         return carte;
     }
 
+    /**
+     * Construit les trois onglets : tableau, synthèse et aperçu texte.
+     *
+     * @return les onglets
+     */
     private TabPane construireCentre() {
         chkSeulementJaloux.setOnAction(e -> rafraichirTable());
 
@@ -164,6 +217,11 @@ public class AppFx extends Application {
         return new TabPane(tabAffectations, tabResume, tabBrut);
     }
 
+    /**
+     * Construit le bas de la fenêtre : message de statut et auteurs.
+     *
+     * @return le pied de la fenêtre
+     */
     private HBox construirePied() {
         Region espace = new Region();
         HBox.setHgrow(espace, Priority.ALWAYS);
@@ -177,6 +235,7 @@ public class AppFx extends Application {
         return bas;
     }
 
+    /** Crée les colonnes du tableau des affectations. */
     private void configurerTable() {
         tableAffectations.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         tableAffectations.setPlaceholder(new Label("Aucune affectation chargée."));
@@ -193,6 +252,7 @@ public class AppFx extends Application {
         tableAffectations.getColumns().addAll(List.of(colPersonne, colChambre, colStatut));
     }
 
+    /** Met les zones de texte en lecture seule et choisit leur police. */
     private void configurerZonesTexte() {
         zoneResume.setEditable(false);
         zoneResume.setWrapText(true);
@@ -202,12 +262,18 @@ public class AppFx extends Application {
         zoneBrute.setFont(Font.font("Monospace", 13));
     }
 
+    /** Désactive les commandes qui n'ont pas de sens tant qu'aucun fichier n'est chargé. */
     private void etatInitialBoutons() {
         btnResoudre.setDisable(true);
         btnSauvegarder.setDisable(true);
         chkSeulementJaloux.setDisable(true);
     }
 
+    /**
+     * Fait choisir un fichier de groupe, le charge et met l'affichage à jour.
+     *
+     * @param stage la fenêtre principale
+     */
     private void choisirFichier(Stage stage) {
         FileChooser selecteur = new FileChooser();
         selecteur.setTitle("Choisir un fichier de groupe");
@@ -242,6 +308,7 @@ public class AppFx extends Application {
         }
     }
 
+    /** Lance la résolution automatique et met l'affichage à jour. */
     private void actionResoudre() {
         if (session == null) {
             return;
@@ -254,6 +321,11 @@ public class AppFx extends Application {
         }
     }
 
+    /**
+     * Fait choisir un fichier et y enregistre la solution actuelle.
+     *
+     * @param stage la fenêtre principale
+     */
     private void actionSauvegarder(Stage stage) {
         if (session == null) {
             return;
@@ -298,6 +370,11 @@ public class AppFx extends Application {
         }
     }
 
+    /**
+     * Met à jour les indicateurs, le tableau et les zones de texte.
+     *
+     * @param messageStatut le message à afficher en bas de la fenêtre
+     */
     private void rafraichirTout(String messageStatut) {
         Groupe groupe = session.getGroupe();
         String nomFichier = cheminFichierCourant != null
@@ -328,6 +405,7 @@ public class AppFx extends Application {
         statutLabel.setText(messageStatut);
     }
 
+    /** Met à jour le tableau en tenant compte du filtre sur les jaloux. */
     private void rafraichirTable() {
         if (session == null) {
             lignesTable.clear();
@@ -350,6 +428,11 @@ public class AppFx extends Application {
         lignesTable.setAll(nouvelles);
     }
 
+    /**
+     * Affiche une fenêtre d'erreur.
+     *
+     * @param message l'explication destinée à l'utilisateur
+     */
     private void afficherErreur(String message) {
         Alert alerte = new Alert(Alert.AlertType.ERROR);
         alerte.setTitle("Erreur");

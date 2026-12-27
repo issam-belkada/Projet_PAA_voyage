@@ -34,14 +34,14 @@ public class SauvegardeSolution {
 
 	/**
 	 * Écrit la solution dans un fichier. Un fichier existant est remplacé.
+	 * Le dossier est créé s'il n'existe pas.
 	 * Rien n'est écrit si l'affectation est incomplète.
 	 *
 	 * @param groupe le groupe décrit
 	 * @param affectation la solution à enregistrer
 	 * @param chemin le chemin, relatif ou absolu, du fichier à écrire
 	 * @throws IllegalArgumentException si une personne du groupe n'a pas de chambre dans l'affectation
-	 * @throws java.io.FileNotFoundException si le fichier ne peut pas être créé (dossier absent, droits...)
-	 * @throws IOException si une erreur survient pendant l'écriture
+	 * @throws IOException si le dossier ou le fichier ne peut pas être créé, ou si l'écriture échoue
 	 */
 	public void sauvegarder(Groupe groupe, Affectation affectation, String chemin) throws IOException {
 		String contenu = construireTexte(groupe, affectation);
@@ -112,6 +112,8 @@ public class SauvegardeSolution {
 	/**
 	 * Vérifie que chaque personne du groupe a une chambre dans l'affectation.
 	 *
+	 * @param groupe le groupe
+	 * @param affectation l'affectation à vérifier
 	 * @throws IllegalArgumentException sinon
 	 */
 	private void verifierComplete(Groupe groupe, Affectation affectation) {
@@ -124,6 +126,10 @@ public class SauvegardeSolution {
 
 	/**
 	 * Ajoute une ligne « motCle(arg1,arg2,...). » au texte.
+	 *
+	 * @param texte le texte à compléter
+	 * @param motCle le mot-clé de la ligne
+	 * @param arguments les arguments, écrits entre parenthèses
 	 */
 	private void ajouterLigne(StringBuilder texte, String motCle, String... arguments) {
 		texte.append(motCle).append('(').append(String.join(",", arguments)).append(").").append(FIN_DE_LIGNE);

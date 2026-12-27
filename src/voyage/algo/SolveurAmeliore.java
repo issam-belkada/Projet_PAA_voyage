@@ -314,6 +314,8 @@ public class SolveurAmeliore implements Solveur {
 
 		/**
 		 * Explore les affectations de la personne numéro {@code indice} (dans {@link #ordre}) et des suivantes.
+		 *
+		 * @param indice la position, dans {@link #ordre}, de la personne à placer
 		 */
 		private void explorer(int indice) {
 			if (noeuds >= limite) {
@@ -355,6 +357,8 @@ public class SolveurAmeliore implements Solveur {
 		 * <li>une personne non placée, dont un ennemi est placé, sera jalouse s'il ne reste aucune chambre
 		 * libre mieux classée que la meilleure des chambres de ses ennemis placés.</li>
 		 * </ul>
+		 *
+		 * @return la borne inférieure du coût
 		 */
 		private int borneInferieure() {
 			int compte = 0;
@@ -408,6 +412,9 @@ public class SolveurAmeliore implements Solveur {
 		/**
 		 * Transforme une solution de la recherche en affectation complète : les personnes sans ennemi
 		 * reçoivent les chambres restantes, dans l'ordre du groupe.
+		 *
+		 * @param solution le numéro de chambre de chaque personne, ou -1 si elle n'a pas été placée
+		 * @return l'affectation complète
 		 */
 		private Affectation construireAffectation(int[] solution) {
 			boolean[] utilisee = new boolean[n];

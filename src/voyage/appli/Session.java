@@ -21,11 +21,19 @@ import voyage.modele.Personne;
  */
 public class Session {
 
+    /** Graine du générateur aléatoire : une valeur fixe rend les résultats reproductibles. */
     private static final long GRAINE_PAR_DEFAUT = 42L;
 
+    /** Groupe à organiser. */
     private final Groupe groupe;
+
+    /** Solution actuelle, ou {@code null} tant qu'elle n'est pas initialisée. */
     private Affectation affectationCourante;
+
+    /** Algorithme utilisé par la résolution automatique. */
     private final Solveur solveur;
+
+    /** Chemin du fichier du groupe, ou {@code null} en mode manuel. */
     private final String cheminGroupe;
 
     /**
@@ -63,6 +71,12 @@ public class Session {
         return new Session(groupe, solveur, chemin);
     }
 
+    /**
+     * Choisit le nombre de descentes du solveur : moins il y a de personnes, plus on fait d'essais.
+     *
+     * @param n le nombre de personnes
+     * @return le nombre de descentes à effectuer
+     */
     private static int calculerNbEssais(int n) {
         if (n <= 25) {
             return 20;
@@ -73,6 +87,12 @@ public class Session {
         return 3;
     }
 
+    /**
+     * Choisit le budget de la recherche exacte, qui diminue quand le groupe grandit.
+     *
+     * @param n le nombre de personnes (au moins 1)
+     * @return le nombre maximal de nœuds à explorer
+     */
     private static long calculerBudgetNoeuds(int n) {
         long denom = (long) n * (long) n;
         return Math.max(50_000L, 2_000_000_000L / denom);
@@ -85,19 +105,41 @@ public class Session {
         this.affectationCourante = groupe.affectationNaive();
     }
 
+    /**
+     * Donne le groupe de la session.
+     *
+     * @return le groupe
+     */
     public Groupe getGroupe() {
         return groupe;
     }
 
+    /**
+     * Donne la solution actuelle.
+     *
+     * @return l'affectation courante, ou {@code null} si elle n'est pas encore initialisée
+     */
     public Affectation getAffectation() {
         return affectationCourante;
     }
 
+    /**
+     * Calcule le coût de la solution actuelle.
+     *
+     * @return le nombre de personnes jalouses
+     * @throws IllegalStateException si aucune affectation n'est initialisée
+     */
     public int getCout() {
         verifierAffectationPrete();
         return groupe.cout(affectationCourante);
     }
 
+    /**
+     * Cherche les personnes jalouses dans la solution actuelle.
+     *
+     * @return les personnes jalouses, dans l'ordre du groupe
+     * @throws IllegalStateException si aucune affectation n'est initialisée
+     */
     public List<Personne> getJaloux() {
         verifierAffectationPrete();
         return groupe.personnesJalouses(affectationCourante);
@@ -151,6 +193,11 @@ public class Session {
         sauvegarde.sauvegarder(groupe, affectationCourante, cheminFichierSortie);
     }
 
+    /**
+     * Vérifie qu'une affectation existe.
+     *
+     * @throws IllegalStateException si aucune affectation n'est initialisée
+     */
     private void verifierAffectationPrete() {
         if (affectationCourante == null) {
             throw new IllegalStateException("Aucune affectation n'est encore initialisée.");

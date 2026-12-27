@@ -10,6 +10,7 @@ package voyage.io;
  */
 public class FormatFichierException extends Exception {
 
+	/** Version de la classe pour la sérialisation (toute exception est sérialisable). */
 	private static final long serialVersionUID = 1L;
 
 	/** Numéro de la ligne fautive (à partir de 1), ou 0 si aucune ligne n'est concernée. */
@@ -46,6 +47,10 @@ public class FormatFichierException extends Exception {
 
 	/**
 	 * Construit le message complet : « Ligne 3 : ... » ou, sans ligne, l'explication seule.
+	 *
+	 * @param numeroLigne le numéro de la ligne fautive, ou 0
+	 * @param detail l'explication de l'erreur
+	 * @return le message complet
 	 */
 	private static String construireMessage(int numeroLigne, String detail) {
 		if (numeroLigne > 0)

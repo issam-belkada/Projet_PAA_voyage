@@ -23,15 +23,29 @@ import voyage.modele.Personne;
  */
 public class MenuConsole {
 
+    /** Source des saisies de l'utilisateur. */
     private final Scanner scanner;
+
+    /** Flux sur lequel les menus et les messages sont affichés. */
     private final PrintStream sortie;
+
+    /** Chemin du fichier du groupe, ou {@code null} en mode manuel. */
     private String cheminFichierCourant;
+
+    /** Dossier utilisé quand le nom de sauvegarde est donné sans dossier. */
     private static final String DOSSIER_SAUVEGARDE_DEFAUT = "sorties";
 
+    /** Crée une interface qui lit au clavier et affiche à l'écran. */
     public MenuConsole() {
         this(new Scanner(System.in), System.out);
     }
 
+    /**
+     * Crée une interface sur une entrée et une sortie choisies (utile pour les tests).
+     *
+     * @param scanner la source des saisies
+     * @param sortie le flux où afficher
+     */
     public MenuConsole(Scanner scanner, PrintStream sortie) {
         this.scanner = scanner;
         this.sortie = sortie;
@@ -54,6 +68,12 @@ public class MenuConsole {
         return demarrerManuel();
     }
 
+    /**
+     * Mode fichier : charge le groupe puis affiche le menu principal.
+     *
+     * @param cheminFichier le chemin du fichier de groupe
+     * @return 0 en cas de sortie normale, 1 si le fichier ne peut pas être lu ou est invalide
+     */
     public int demarrerAvecFichier(String cheminFichier) {
         this.cheminFichierCourant = cheminFichier;
         try {
@@ -76,6 +96,11 @@ public class MenuConsole {
         }
     }
 
+    /**
+     * Mode manuel : fait saisir le groupe, puis propose le menu d'échange.
+     *
+     * @return 0 (sortie normale)
+     */
     public int demarrerManuel() {
         this.cheminFichierCourant = null;
         Integer n = demanderN();
@@ -104,6 +129,11 @@ public class MenuConsole {
         return boucleMenuManuel(session);
     }
 
+    /**
+     * Demande le nombre de personnes, jusqu'à obtenir une valeur entre 1 et 26.
+     *
+     * @return le nombre saisi, ou {@code null} si la saisie est terminée
+     */
     private Integer demanderN() {
         while (true) {
             sortie.print("Nombre de personnes / chambres (1 à 26) : ");
@@ -118,6 +148,12 @@ public class MenuConsole {
         }
     }
 
+    /**
+     * Affiche le menu de configuration, qui permet de saisir les relations et les préférences.
+     *
+     * @param groupe le groupe à compléter
+     * @return vrai quand les préférences sont complètes, faux si la saisie est terminée avant
+     */
     private boolean configurerManuellement(Groupe groupe) {
         while (true) {
             sortie.println("\n--- Configuration ---");
@@ -144,6 +180,12 @@ public class MenuConsole {
         }
     }
 
+    /**
+     * Affiche le menu du mode fichier jusqu'à ce que l'utilisateur choisisse la fin.
+     *
+     * @param session la session en cours
+     * @return 0 (sortie normale)
+     */
     private int boucleMenuPrincipal(Session session) {
         while (true) {
             sortie.println("\n--- Menu ---");
@@ -176,6 +218,12 @@ public class MenuConsole {
         }
     }
 
+    /**
+     * Affiche le menu du mode manuel jusqu'à ce que l'utilisateur choisisse la fin.
+     *
+     * @param session la session en cours
+     * @return 0 (sortie normale)
+     */
     private int boucleMenuManuel(Session session) {
         while (true) {
             sortie.println("\n--- Menu ---");
@@ -202,6 +250,11 @@ public class MenuConsole {
         }
     }
 
+    /**
+     * Demande deux personnes et ajoute la relation « ne s'aiment pas » entre elles.
+     *
+     * @param groupe le groupe à compléter
+     */
     private void saisirRelation(Groupe groupe) {
         String a = demanderLigne("Première personne : ").toUpperCase();
         String b = demanderLigne("Seconde personne : ").toUpperCase();
@@ -217,6 +270,11 @@ public class MenuConsole {
         }
     }
 
+    /**
+     * Demande une personne et son classement des chambres, sur une seule ligne.
+     *
+     * @param groupe le groupe à compléter
+     */
     private void saisirPreferences(Groupe groupe) {
         String ligne = demanderLigne(
                 "Personne puis chambres, de la préférée à la moins aimée (ex. : A 1 3 2) : ");
@@ -242,6 +300,11 @@ public class MenuConsole {
         }
     }
 
+    /**
+     * Demande deux personnes et échange leurs chambres.
+     *
+     * @param session la session en cours
+     */
     private void saisirEchange(Session session) {
         String a = demanderLigne("Première personne : ").toUpperCase();
         String b = demanderLigne("Seconde personne : ").toUpperCase();
@@ -253,6 +316,12 @@ public class MenuConsole {
         }
     }
 
+    /**
+     * Place le fichier dans le dossier par défaut si le nom est donné sans dossier.
+     *
+     * @param saisie le nom ou le chemin donné par l'utilisateur
+     * @return le chemin du fichier à écrire
+     */
     private String resoudreCheminSauvegarde(String saisie) {
         Path p = Path.of(saisie);
         if (p.getParent() == null) {
@@ -261,6 +330,12 @@ public class MenuConsole {
         return saisie;
     }
 
+    /**
+     * Demande un nom de fichier et y enregistre la solution actuelle.
+     * Le fichier du groupe est refusé et un fichier existant n'est remplacé qu'après confirmation.
+     *
+     * @param session la session en cours
+     */
     private void saisirSauvegarde(Session session) {
         String saisie = demanderLigne("Nom du fichier de sauvegarde : ");
         if (saisie.isBlank()) {
@@ -294,6 +369,11 @@ public class MenuConsole {
         }
     }
 
+    /**
+     * Demande si le fichier existant doit être remplacé, jusqu'à obtenir oui ou non.
+     *
+     * @return vrai si l'utilisateur accepte, faux s'il refuse ou si la saisie est terminée
+     */
     private boolean confirmerRemplacement() {
         while (true) {
             sortie.print("Ce fichier existe déjà. Le remplacer ? (o/n) : ");
@@ -312,6 +392,11 @@ public class MenuConsole {
         }
     }
 
+    /**
+     * Affiche l'affectation actuelle, son coût et les personnes jalouses.
+     *
+     * @param session la session en cours
+     */
     private void afficherEtatFichier(Session session) {
         afficherAffectationLignes(session);
         List<Personne> jaloux = session.getJaloux();
@@ -323,6 +408,11 @@ public class MenuConsole {
         }
     }
 
+    /**
+     * Affiche l'affectation actuelle, une personne par ligne.
+     *
+     * @param session la session en cours
+     */
     private void afficherAffectationLignes(Session session) {
         String texte = session.getAffectation().toString();
         for (String element : texte.split("\\R+")) {
@@ -332,6 +422,11 @@ public class MenuConsole {
         }
     }
 
+    /**
+     * Lit un nombre entier et redemande tant que la saisie est incorrecte.
+     *
+     * @return le nombre lu, ou {@code null} si la saisie est terminée
+     */
     private Integer lireEntier() {
         while (true) {
             try {
@@ -353,12 +448,22 @@ public class MenuConsole {
         }
     }
 
-    /** Affiche une question puis lit la réponse, sans espaces autour. */
+    /**
+     * Affiche une question puis lit la réponse.
+     *
+     * @param question la question à afficher
+     * @return la réponse sans espaces autour, ou une chaîne vide si la saisie est terminée
+     */
     private String demanderLigne(String question) {
         sortie.print(question);
         return lireLigneTrim();
     }
 
+    /**
+     * Lit une ligne de texte.
+     *
+     * @return la ligne sans espaces autour, ou une chaîne vide si la saisie est terminée
+     */
     private String lireLigneTrim() {
         try {
             return scanner.nextLine().trim();
@@ -367,6 +472,12 @@ public class MenuConsole {
         }
     }
 
+    /**
+     * Assemble des noms pour les afficher.
+     *
+     * @param personnes les personnes à nommer
+     * @return les noms séparés par des virgules
+     */
     private String formaterNoms(List<Personne> personnes) {
         List<String> noms = new ArrayList<>();
         for (Personne p : personnes) {
@@ -375,6 +486,11 @@ public class MenuConsole {
         return String.join(", ", noms);
     }
 
+    /**
+     * Affiche un message d'erreur.
+     *
+     * @param message l'explication destinée à l'utilisateur
+     */
     private void afficherErreur(String message) {
         sortie.println("Erreur : " + message);
     }

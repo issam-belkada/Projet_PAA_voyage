@@ -10,9 +10,15 @@ import voyage.ui.console.MenuConsole;
  */
 public final class Main {
 
+    /** Constructeur privé : cette classe ne sert qu'à lancer le programme. */
     private Main() {
     }
 
+    /**
+     * Lance le programme en console.
+     *
+     * @param args le chemin du fichier de groupe, ou aucun argument pour le mode manuel
+     */
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in, StandardCharsets.UTF_8);
         int code = new MenuConsole(scanner, System.out).demarrer(args);
