@@ -14,6 +14,7 @@ import java.util.Scanner;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 import voyage.algo.GroupesDeTest;
@@ -116,6 +117,32 @@ class MenuConsoleTest {
 		lancer(saisies("3", sortie.toString(), "peut-être", "o", "4"), fichierGroupe.toString());
 		assertTrue(affichage.contains("Répondez par « o » (oui) ou « n » (non)."));
 		assertTrue(Files.readString(sortie, StandardCharsets.UTF_8).contains("personne(A)."));
+	}
+
+	@Test
+	@Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+	@DisplayName("Si la saisie s'arrête pendant la confirmation, le fichier n'est pas remplacé")
+	void finDeSaisiePendantConfirmation() throws Exception {
+		Path sortie = dossier.resolve("solution.txt");
+		Files.writeString(sortie, "ancien", StandardCharsets.UTF_8);
+		assertEquals(0, lancer(saisies("3", sortie.toString()), fichierGroupe.toString()));
+		assertTrue(affichage.contains("Sauvegarde annulée."));
+		assertEquals("ancien", Files.readString(sortie, StandardCharsets.UTF_8));
+	}
+
+	@Test
+	@DisplayName("Chaque saisie de texte est précédée d'une question")
+	void questionsAffichees() throws Exception {
+		Path sortie = dossier.resolve("solution.txt");
+		Files.writeString(sortie, "ancien", StandardCharsets.UTF_8);
+		lancer(saisies("3", sortie.toString(), "n", "4"), fichierGroupe.toString());
+		assertTrue(affichage.contains("Nom du fichier de sauvegarde : "));
+		assertTrue(affichage.contains("Le remplacer ? (o/n) : "));
+
+		lancer(saisies("2", "1", "A", "B", "2", "A 1 2", "2", "B 2 1", "3", "1", "A", "B", "3"));
+		assertEquals(2, compter("Première personne : "));
+		assertEquals(2, compter("Seconde personne : "));
+		assertEquals(2, compter("Personne puis chambres"));
 	}
 
 	@Test

@@ -203,8 +203,8 @@ public class MenuConsole {
     }
 
     private void saisirRelation(Groupe groupe) {
-        String a = lireLigneTrim().toUpperCase();
-        String b = lireLigneTrim().toUpperCase();
+        String a = demanderLigne("Première personne : ").toUpperCase();
+        String b = demanderLigne("Seconde personne : ").toUpperCase();
         if (a.equals(b)) {
             afficherErreur("Il faut deux personnes différentes.");
             return;
@@ -218,7 +218,8 @@ public class MenuConsole {
     }
 
     private void saisirPreferences(Groupe groupe) {
-        String ligne = lireLigneTrim();
+        String ligne = demanderLigne(
+                "Personne puis chambres, de la préférée à la moins aimée (ex. : A 1 3 2) : ");
         if (ligne.isEmpty()) {
             afficherErreur("Il faut donner un nom de personne puis la liste des chambres.");
             return;
@@ -242,8 +243,8 @@ public class MenuConsole {
     }
 
     private void saisirEchange(Session session) {
-        String a = lireLigneTrim().toUpperCase();
-        String b = lireLigneTrim().toUpperCase();
+        String a = demanderLigne("Première personne : ").toUpperCase();
+        String b = demanderLigne("Seconde personne : ").toUpperCase();
         try {
             session.echanger(a, b);
             afficherAffectationLignes(session);
@@ -261,7 +262,7 @@ public class MenuConsole {
     }
 
     private void saisirSauvegarde(Session session) {
-        String saisie = lireLigneTrim();
+        String saisie = demanderLigne("Nom du fichier de sauvegarde : ");
         if (saisie.isBlank()) {
             afficherErreur("Le nom du fichier ne peut pas être vide.");
             return;
@@ -295,6 +296,11 @@ public class MenuConsole {
 
     private boolean confirmerRemplacement() {
         while (true) {
+            sortie.print("Ce fichier existe déjà. Le remplacer ? (o/n) : ");
+            if (!scanner.hasNextLine()) {
+                sortie.println();
+                return false; // saisie terminée : on ne remplace rien
+            }
             String rep = lireLigneTrim().toLowerCase();
             if (rep.equals("o") || rep.equals("oui")) {
                 return true;
@@ -345,6 +351,12 @@ public class MenuConsole {
                 return null;
             }
         }
+    }
+
+    /** Affiche une question puis lit la réponse, sans espaces autour. */
+    private String demanderLigne(String question) {
+        sortie.print(question);
+        return lireLigneTrim();
     }
 
     private String lireLigneTrim() {
