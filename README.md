@@ -1,6 +1,7 @@
 # Organisation des chambres pour un voyage de groupe (partie 2)
 
 **Auteurs :** Issam Belkada et Walid Ahmed Khodja
+
 **Cours :** Programmation avancée et application, Licence 3 Informatique, Université Paris Cité (2026-2027)
 
 Le programme attribue une chambre à chaque personne d'un groupe en cherchant à minimiser le nombre de personnes **jalouses**. Une personne est jalouse si quelqu'un qu'elle n'aime pas occupe une chambre qu'elle préfère à la sienne. Ce nombre est le **coût** de l'affectation.
@@ -36,7 +37,13 @@ javac -encoding UTF-8 -d out $(find src -name "*.java" ! -path "*/fx/*")
 Avec un fichier de groupe (chemin relatif ou absolu) :
 
 ```bash
-java -cp out voyage.Main chemin/vers/groupe.txt
+java -cp out voyage.Main exemples/figure1.txt
+```
+
+ou
+
+```bash
+java -cp out voyage.Main exemples/voyage_50.txt
 ```
 
 Sans argument, le programme fait le travail de la partie 1 (construction et recherche manuelles) :
@@ -61,22 +68,42 @@ java --module-path "$PATH_TO_FX" --add-modules javafx.controls -cp out voyage.ui
 
 ### Exemple de fichier de groupe
 
+Voici le contenu de `exemples/figure1.txt` (8 personnes, 8 chambres et 9 relations « déteste ») :
+
 ```text
-personne(A).
-personne(B).
-personne(C).
-personne(D).
-chambre(c1).
-chambre(c2).
-chambre(c3).
-chambre(c4).
-deteste(A,B).
-deteste(B,C).
-deteste(B,D).
-preferences(A,c1,c2,c3,c4).
-preferences(B,c1,c3,c2,c4).
-preferences(C,c3,c2,c1,c4).
-preferences(D,c1,c4,c2,c3).
+personne(Issam).
+personne(Walid).
+personne(Jack).
+personne(Joe).
+personne(Lina).
+personne(Sarah).
+personne(Adam).
+personne(Nora).
+chambre(Chambre_B33).
+chambre(Chambre_B30).
+chambre(Chambre_B35).
+chambre(Chambre_B37).
+chambre(Chambre_B38).
+chambre(Chambre_B40).
+chambre(Chambre_B41).
+chambre(Chambre_B42).
+deteste(Issam,Walid).
+deteste(Issam,Lina).
+deteste(Walid,Joe).
+deteste(Walid,Lina).
+deteste(Jack,Joe).
+deteste(Jack,Sarah).
+deteste(Lina,Sarah).
+deteste(Lina,Adam).
+deteste(Lina,Nora).
+preferences(Issam,Chambre_B33,Chambre_B30,Chambre_B41,Chambre_B35,Chambre_B38,Chambre_B42,Chambre_B40,Chambre_B37).
+preferences(Walid,Chambre_B33,Chambre_B35,Chambre_B41,Chambre_B40,Chambre_B38,Chambre_B30,Chambre_B37,Chambre_B42).
+preferences(Jack,Chambre_B35,Chambre_B30,Chambre_B41,Chambre_B33,Chambre_B42,Chambre_B38,Chambre_B37,Chambre_B40).
+preferences(Joe,Chambre_B33,Chambre_B38,Chambre_B37,Chambre_B40,Chambre_B42,Chambre_B30,Chambre_B35,Chambre_B41).
+preferences(Lina,Chambre_B35,Chambre_B38,Chambre_B33,Chambre_B37,Chambre_B41,Chambre_B30,Chambre_B42,Chambre_B40).
+preferences(Sarah,Chambre_B35,Chambre_B37,Chambre_B40,Chambre_B33,Chambre_B30,Chambre_B42,Chambre_B41,Chambre_B38).
+preferences(Adam,Chambre_B33,Chambre_B35,Chambre_B40,Chambre_B37,Chambre_B38,Chambre_B30,Chambre_B41,Chambre_B42).
+preferences(Nora,Chambre_B33,Chambre_B37,Chambre_B40,Chambre_B30,Chambre_B35,Chambre_B38,Chambre_B41,Chambre_B42).
 ```
 
 ---
@@ -149,11 +176,28 @@ Une personne `p` est comptée dans la borne dans l'un de ces trois cas :
 
 ### Exemple
 
-Avec le fichier de la section 1 :
+Avec le fichier `exemples/figure1.txt` (voir la section 1), le coût passe de **5 à 1**.
 
-1. **Affectation naïve :** A→c1, B→c3, C→c2, D→c4. B est jalouse de A (elle préfère c1 à c3) et C est jalouse de B (elle préfère c3 à c2). Le coût est de **2**.
-2. **Phase 1 :** l'échange de B et C donne A→c1, B→c2, C→c3, D→c4. Seule B reste jalouse. Le coût est de **1**.
-3. **Phase 2 :** elle cherche une solution de coût 0 et montre qu'il n'y en a pas, en explorant seulement 5 nœuds. Le coût 1 est donc **optimal**.
+| Personne | Affectation naïve | Après l'échange 1 | Après l'échange 2 |
+|---|---|---|---|
+| Issam | Chambre_B33 | Chambre_B33 | **Chambre_B41** |
+| Walid | Chambre_B35 (jalousie) | Chambre_B35 (jalousie) | Chambre_B35 |
+| Jack | Chambre_B30 | Chambre_B30 | Chambre_B30 |
+| Joe | Chambre_B38 | Chambre_B38 | Chambre_B38 |
+| Lina | Chambre_B37 (jalousie) | **Chambre_B42** (jalousie) | Chambre_B42 (jalousie) |
+| Sarah | Chambre_B40 (jalousie) | Chambre_B40 | Chambre_B40 |
+| Adam | Chambre_B41 (jalousie) | Chambre_B41 | **Chambre_B33** |
+| Nora | Chambre_B42 (jalousie) | **Chambre_B37** | Chambre_B37 |
+| **Coût** | **5** | **2** | **1** |
+
+1. **Affectation naïve, coût 5.** Walid est jaloux d'Issam, qui occupe la Chambre_B33. Lina est jalouse d'Issam et de Walid. Sarah, Adam et Nora sont tous les trois jaloux de Lina, qui occupe la Chambre_B37.
+2. **Phase 1, échange 1 : Lina et Nora.** C'est le meilleur des 28 échanges possibles. Lina quitte la Chambre_B37, donc Sarah, Adam et Nora ne sont plus jaloux. Le coût passe à **2**.
+3. **Phase 1, échange 2 : Issam et Adam.** Walid n'est plus jaloux, car il ne déteste pas Adam, qui occupe maintenant la Chambre_B33. Le coût passe à **1** : seule Lina reste jalouse. Les redémarrages ne trouvent pas mieux.
+4. **Phase 2.** Elle cherche une solution de coût 0 et montre qu'il n'y en a pas, en explorant seulement 46 nœuds. Le coût 1 est donc **optimal**.
+
+**Pourquoi l'algorithme du sujet fait moins bien ici.** Issam et Adam ne se détestent pas : l'algorithme du sujet ne peut donc jamais faire l'échange 2. Sur 200 essais avec des graines différentes (k = 2 000), il s'est toujours arrêté à un coût de **2**.
+
+Avec `exemples/voyage_50.txt` (50 personnes), notre algorithme fait passer le coût de **7 à 0**.
 
 ### Paramètres
 
@@ -198,14 +242,14 @@ Le gain est important quand le graphe est peu dense. Il disparaît quand tout le
 
 - Lecture d'un groupe depuis un fichier texte passé en ligne de commande.
 - En cas d'erreur, le programme s'arrête avec un message en français simple et le numéro de la ligne concernée. Il vérifie :
-    - le point final, la syntaxe et les mots-clés ;
-    - l'ordre des définitions ;
-    - le même nombre de personnes et de chambres ;
-    - le nombre d'arguments de chaque élément ;
-    - que les personnes et les chambres citées sont définies ;
-    - les doublons, y compris `deteste(A,B)` et `deteste(B,A)` ;
-    - les caractères autorisés dans les noms (lettres, chiffres et `_`) ;
-    - la présence des préférences de chaque personne.
+  - le point final, la syntaxe et les mots-clés ;
+  - l'ordre des définitions ;
+  - le même nombre de personnes et de chambres ;
+  - le nombre d'arguments de chaque élément ;
+  - que les personnes et les chambres citées sont définies ;
+  - les doublons, y compris `deteste(A,B)` et `deteste(B,A)` ;
+  - les caractères autorisés dans les noms (lettres, chiffres et `_`) ;
+  - la présence des préférences de chaque personne.
 
 **Menu du mode fichier**
 
@@ -235,7 +279,6 @@ Aucune fonctionnalité demandée n'est absente. Les problèmes et limites connus
 - **Optimalité non affichée.** Le programme écrit « Meilleure solution trouvée » même quand l'optimalité n'est pas prouvée.
 - **Grands groupes.** L'optimalité n'est généralement plus prouvée à partir d'une trentaine de personnes, sauf si le graphe est peu dense. Pour 100 personnes, la résolution a pris de 8 à 27 secondes selon la densité. L'interface graphique ne répond pas pendant ce calcul.
 - **Erreurs sans numéro de ligne.** Une information manquante constatée à la fin du fichier (par exemple des préférences oubliées) est signalée sans numéro, car aucune ligne précise n'est en cause.
-- **Deux tests unitaires en échec** (`sauvegardeImpossible` et `dossierInexistant`). Ils attendent une erreur quand le dossier de sauvegarde n'existe pas, alors que le programme crée maintenant ce dossier.
 - **Ligne supplémentaire à la sauvegarde.** Le fichier de solution se termine par `cout(n).`, en plus du format demandé.
 
 ---
