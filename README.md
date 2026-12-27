@@ -269,7 +269,9 @@ Le gain est important quand le graphe est peu dense. Il disparaît quand tout le
 
 **Suppléments**
 
-- Interface graphique JavaFX : chargement, résolution, sauvegarde, tableau des affectations avec filtre sur les jaloux.
+- Interface graphique JavaFX :
+    - chargement d'un fichier, ou création d'un groupe à la main (personnes, chambres, relations et préférences) ;
+    - résolution, sauvegarde et tableau des affectations avec filtre sur les jaloux.
 - Tests unitaires (JUnit 5) dans le dossier `test/`.
 
 ### Manquantes ou présentant des problèmes
@@ -291,6 +293,6 @@ Aucune fonctionnalité demandée n'est absente. Les problèmes et limites connus
 | `voyage.modele` | `Personne`, `Chambre`, `Groupe` (le problème et le calcul du coût), `Affectation` (une solution) |
 | `voyage.io` | `LecteurGroupe`, `SauvegardeSolution`, `FormatFichierException` |
 | `voyage.algo` | `Solveur` (interface), `SolveurNaif` (algorithme du sujet), `SolveurAmeliore` (notre algorithme) |
-| `voyage.appli` | `Session`, état courant partagé par la console et l'interface graphique |
+| `voyage.appli` | `Session`, état courant partagé par la console et l'interface graphique ; `ConstructeurGroupe`, création d'un groupe à la main |
 | `voyage.ui.console` | `MenuConsole`, menus et saisies |
-| `voyage.ui.fx` | `AppFx`, `LanceurFx`, interface graphique |
+| `voyage.ui.fx` | `AppFx`, `FenetreCreation`, `LanceurFx`, interface graphique |
