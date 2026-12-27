@@ -154,11 +154,11 @@ class MenuConsoleTest {
 	}
 
 	@Test
-	@DisplayName("Sauvegarde : dossier inexistant et nom vide sont signalés")
-	void sauvegardeImpossible() {
-		String chemin = dossier.resolve("absent").resolve("solution.txt").toString();
-		assertEquals(0, lancer(saisies("3", chemin, "3", "", "4"), fichierGroupe.toString()));
-		assertTrue(affichage.contains("Impossible de créer le fichier"));
+	@DisplayName("Sauvegarde : un dossier inexistant est créé et un nom vide est signalé")
+	void sauvegardeDossierCreeEtNomVide() {
+		Path cible = dossier.resolve("absent").resolve("solution.txt");
+		assertEquals(0, lancer(saisies("3", cible.toString(), "3", "", "4"), fichierGroupe.toString()));
+		assertTrue(Files.exists(cible));
 		assertTrue(affichage.contains("Le nom du fichier ne peut pas être vide."));
 	}
 

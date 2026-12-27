@@ -154,11 +154,11 @@ class SauvegardeSolutionTest {
 	}
 
 	@Test
-	@DisplayName("Un dossier inexistant lève FileNotFoundException")
-	void dossierInexistant() {
-		String chemin = dossier.resolve("absent").resolve("solution.txt").toString();
-		assertThrows(FileNotFoundException.class,
-				() -> sauvegarde.sauvegarder(groupe, figure3(), chemin));
+	@DisplayName("Un dossier inexistant est créé")
+	void dossierInexistantCree() throws Exception {
+		Path cible = dossier.resolve("absent").resolve("solution.txt");
+		sauvegarde.sauvegarder(groupe, figure3(), cible.toString());
+		assertTrue(Files.exists(cible));
 	}
 
 	@Test

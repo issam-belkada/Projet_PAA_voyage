@@ -9,3 +9,7 @@ bin/
 # Fichiers système courants (au cas où)
 .DS_Store
 Thumbs.db
+out/
+.idea/
+*.iml
+sorties/
