@@ -52,16 +52,16 @@ public class AppFx extends Application {
     /** Dossier proposé par défaut pour la sauvegarde. */
     private static final String DOSSIER_SAUVEGARDE_DEFAUT = "sorties";
 
-    /** Session en cours, ou {@code null} tant qu'aucun fichier n'est chargé. */
+    /** Session en cours, ou {@code null} tant qu'aucun groupe n'est chargé ou créé. */
     private Session session;
 
-    /** Chemin absolu du fichier chargé, ou {@code null} s'il n'y en a pas. */
+    /** Chemin absolu du fichier chargé, ou {@code null} si le groupe est créé à la main. */
     private String cheminFichierCourant;
 
-    /** Coût de l'affectation naïve au chargement, ou {@code null} sans fichier. */
+    /** Coût de l'affectation naïve au départ, ou {@code null} sans groupe. */
     private Integer coutInitial;
 
-    /** Nom du fichier chargé. */
+    /** Origine du groupe : nom du fichier ou création à la main. */
     private final Label kpiFichierValeur = new Label("—");
 
     /** Nombre de personnes et de chambres. */
@@ -74,10 +74,16 @@ public class AppFx extends Application {
     private final Label kpiCoutValeur = new Label("—");
 
     /** Message affiché en bas de la fenêtre. */
-    private final Label statutLabel = new Label("Chargez un fichier de groupe pour commencer.");
+    private final Label statutLabel = new Label("Chargez un fichier ou créez un groupe pour commencer.");
 
     /** Bouton qui ouvre un fichier de groupe. */
     private final Button btnCharger = new Button("Charger un fichier");
+
+    /** Bouton qui ouvre la fenêtre de création d'un groupe à la main. */
+    private final Button btnCreer = new Button("Créer un groupe");
+
+    /** Fenêtre de création, gardée pour retrouver la saisie précédente. */
+    private FenetreCreation fenetreCreation;
 
     /** Bouton qui lance la résolution automatique. */
     private final Button btnResoudre = new Button("Résoudre");
@@ -114,6 +120,7 @@ public class AppFx extends Application {
         BorderPane racine = new BorderPane();
         racine.setPadding(new Insets(14));
 
+        fenetreCreation = new FenetreCreation(stage);
         racine.setTop(construireEnTete(stage));
         racine.setCenter(construireCentre());
         racine.setBottom(construirePied());
@@ -143,17 +150,18 @@ public class AppFx extends Application {
         VBox titres = new VBox(2, titre, sousTitre);
 
         btnCharger.setOnAction(e -> choisirFichier(stage));
+        btnCreer.setOnAction(e -> creerGroupe());
         btnResoudre.setOnAction(e -> actionResoudre());
         btnSauvegarder.setOnAction(e -> actionSauvegarder(stage));
 
         Region espace = new Region();
         HBox.setHgrow(espace, Priority.ALWAYS);
 
-        HBox barreBoutons = new HBox(8, titres, espace, btnCharger, btnResoudre, btnSauvegarder);
+        HBox barreBoutons = new HBox(8, titres, espace, btnCharger, btnCreer, btnResoudre, btnSauvegarder);
         barreBoutons.setAlignment(Pos.CENTER_LEFT);
 
         HBox barreKpi = new HBox(10,
-                creerCarteKpi("Fichier", kpiFichierValeur),
+                creerCarteKpi("Origine", kpiFichierValeur),
                 creerCarteKpi("Effectif", kpiEffectifValeur),
                 creerCarteKpi("Coût initial", kpiCoutInitialValeur),
                 creerCarteKpi("Coût actuel", kpiCoutValeur));
@@ -262,7 +270,7 @@ public class AppFx extends Application {
         zoneBrute.setFont(Font.font("Monospace", 13));
     }
 
-    /** Désactive les commandes qui n'ont pas de sens tant qu'aucun fichier n'est chargé. */
+    /** Désactive les commandes qui n'ont pas de sens tant qu'il n'y a pas de groupe. */
     private void etatInitialBoutons() {
         btnResoudre.setDisable(true);
         btnSauvegarder.setDisable(true);
@@ -290,15 +298,8 @@ public class AppFx extends Application {
             return;
         }
         try {
-            session = Session.depuisFichier(fichier.getAbsolutePath());
-            cheminFichierCourant = fichier.getAbsolutePath();
-            coutInitial = session.getCout();
-
-            btnResoudre.setDisable(false);
-            btnSauvegarder.setDisable(false);
-            chkSeulementJaloux.setDisable(false);
-
-            rafraichirTout("Groupe chargé : " + fichier.getName());
+            Session nouvelle = Session.depuisFichier(fichier.getAbsolutePath());
+            demarrerSession(nouvelle, fichier.getAbsolutePath(), "Groupe chargé : " + fichier.getName());
         } catch (FileNotFoundException e) {
             afficherErreur("Fichier introuvable : " + fichier.getAbsolutePath());
         } catch (FormatFichierException e) {
@@ -306,6 +307,31 @@ public class AppFx extends Application {
         } catch (IOException | IllegalArgumentException | IllegalStateException e) {
             afficherErreur(e.getMessage());
         }
+    }
+
+    /** Fait construire un groupe à la main, puis l'affiche si l'utilisateur valide. */
+    private void creerGroupe() {
+        fenetreCreation.demanderGroupe().ifPresent(
+                groupe -> demarrerSession(Session.depuisGroupe(groupe), null, "Groupe créé à la main."));
+    }
+
+    /**
+     * Remplace la session en cours et active les commandes.
+     *
+     * @param nouvelle la nouvelle session
+     * @param chemin le chemin absolu du fichier, ou {@code null} si le groupe est créé à la main
+     * @param messageStatut le message à afficher en bas de la fenêtre
+     */
+    private void demarrerSession(Session nouvelle, String chemin, String messageStatut) {
+        session = nouvelle;
+        cheminFichierCourant = chemin;
+        coutInitial = session.getCout();
+
+        btnResoudre.setDisable(false);
+        btnSauvegarder.setDisable(false);
+        chkSeulementJaloux.setDisable(false);
+
+        rafraichirTout(messageStatut);
     }
 
     /** Lance la résolution automatique et met l'affichage à jour. */
@@ -379,7 +405,7 @@ public class AppFx extends Application {
         Groupe groupe = session.getGroupe();
         String nomFichier = cheminFichierCourant != null
                 ? Path.of(cheminFichierCourant).getFileName().toString()
-                : "—";
+                : "Saisie à la main";
         int coutActuel = session.getCout();
 
         kpiFichierValeur.setText(nomFichier);
@@ -392,7 +418,8 @@ public class AppFx extends Application {
         List<Personne> jaloux = session.getJaloux();
         String nomsJaloux = jaloux.stream().map(Personne::getNom).collect(Collectors.joining(", "));
         StringBuilder resume = new StringBuilder();
-        resume.append("Fichier source : ").append(cheminFichierCourant).append('\n');
+        resume.append("Origine        : ")
+                .append(cheminFichierCourant != null ? cheminFichierCourant : "saisie à la main").append('\n');
         resume.append("Effectif       : ").append(groupe.getNbPersonnes()).append(" personnes, ")
                 .append(groupe.getNbChambres()).append(" chambres\n");
         resume.append("Coût initial   : ").append(coutInitial != null ? coutInitial : "—").append('\n');

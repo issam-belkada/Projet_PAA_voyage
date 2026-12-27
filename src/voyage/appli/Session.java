@@ -64,11 +64,31 @@ public class Session {
     public static Session depuisFichier(String chemin) throws IOException, FormatFichierException {
         LecteurGroupe lecteur = new LecteurGroupe();
         Groupe groupe = lecteur.lire(chemin);
+        return new Session(groupe, creerSolveur(groupe), chemin);
+    }
+
+    /**
+     * Crée une session pour un groupe construit à la main, sans fichier.
+     *
+     * @param groupe le groupe, avec toutes ses préférences
+     * @return session initialisée avec l'affectation naïve
+     * @throws IllegalStateException s'il n'y a pas autant de personnes que de chambres
+     */
+    public static Session depuisGroupe(Groupe groupe) {
+        return new Session(groupe, creerSolveur(groupe), null);
+    }
+
+    /**
+     * Crée le solveur amélioré, réglé selon la taille du groupe.
+     *
+     * @param groupe le groupe à résoudre
+     * @return le solveur
+     */
+    private static Solveur creerSolveur(Groupe groupe) {
         int n = Math.max(1, groupe.getNbPersonnes());
         int nbEssais = calculerNbEssais(n);
         long budgetNoeuds = calculerBudgetNoeuds(n);
-        Solveur solveur = new SolveurAmeliore(nbEssais, budgetNoeuds, new Random(GRAINE_PAR_DEFAUT));
-        return new Session(groupe, solveur, chemin);
+        return new SolveurAmeliore(nbEssais, budgetNoeuds, new Random(GRAINE_PAR_DEFAUT));
     }
 
     /**
